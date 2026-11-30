@@ -1,77 +1,197 @@
-# Deepfake Video Detection with Swin3D
+# Deepfake Video Detection Using Swin3D-T and LoRA
 
-A final-year project that classifies an uploaded video as **Real** or **Fake** using a Swin3D-T video transformer fine-tuned with LoRA. The inference pipeline detects faces with MTCNN, samples frames, and returns prediction scores, timing information, and per-frame diagnostics through a FastAPI backend and React dashboard.
+A video-based deepfake detection system that classifies uploaded videos as **Real** or **Fake** using a fine-tuned **Swin3D-T video transformer with Low-Rank Adaptation (LoRA)**.
 
-## Dashboard result screenshots
+The system processes video frames, detects and extracts facial regions using **MTCNN**, and analyzes temporal visual patterns to identify potential facial manipulations.
 
-The screenshots below show a sample dashboard run. The displayed prediction and confidence are outputs from that particular video and run; they are not a general accuracy claim.
+The project integrates a **PyTorch-based deep learning model**, a **FastAPI backend**, and a **React dashboard** to provide video-based deepfake detection with prediction scores, inference timing, and frame-level diagnostics.
 
-### Prediction and dashboard
+## Key Features
 
-![Dashboard showing a sample REAL prediction and confidence](dashboard/RES1.png)
+- **Video-Based Deepfake Detection:** Classifies videos into Real or Fake categories.
+- **Swin3D-T Architecture:** Uses a 3D video transformer to learn spatial and temporal features.
+- **LoRA Fine-Tuning:** Applies Low-Rank Adaptation for parameter-efficient model fine-tuning.
+- **Face Detection:** Uses MTCNN to detect and extract facial regions from video frames.
+- **Temporal Frame Analysis:** Samples multiple frames to analyze visual information across a video sequence.
+- **Prediction Scores:** Provides Real/Fake probabilities and prediction confidence.
+- **Frame-Level Diagnostics:** Displays face detection status and extracted frame information.
+- **FastAPI Backend:** Handles video uploads and model inference.
+- **React Dashboard:** Provides an interactive interface for video submission and prediction results.
+- **CPU and CUDA Support:** Automatically selects the available inference device.
 
-### Inference metrics and extracted frame gallery
+## System Architecture
 
-![Inference timings, video metadata, and face crop gallery](dashboard/RES2.png)
+The system follows a video-processing and deep learning inference pipeline.
 
-### Frame diagnostics
+1. **Video Upload:** The user uploads a video through the React dashboard.
+2. **Video Preprocessing:** The FastAPI backend validates the uploaded video and extracts frames.
+3. **Frame Sampling:** A specified number of frames are sampled from the video.
+4. **Face Detection:** MTCNN detects facial regions in the extracted frames.
+5. **Face Preprocessing:** Detected faces are cropped, resized, and normalized for model input.
+6. **Deep Learning Inference:** The preprocessed video frames are passed to the fine-tuned Swin3D-T model.
+7. **Classification:** The model generates Real/Fake prediction probabilities.
+8. **Result Visualization:** The dashboard displays the prediction, confidence, inference timings, and frame-level diagnostics.
 
-![Frame extraction diagnostics and face detection status](dashboard/RES3.png)
+## Model and Technologies
 
-![Additional per-frame diagnostics](dashboard/RES4.png)
+| Component | Technology |
+|---|---|
+| Deep Learning Architecture | Swin3D-T |
+| Fine-Tuning Technique | LoRA |
+| Face Detection | MTCNN |
+| Deep Learning Framework | PyTorch |
+| Backend | FastAPI |
+| Frontend | React |
+| Video Processing | OpenCV |
+| Programming Language | Python |
+| API Server | Uvicorn |
 
-The captured run shown in the dashboard reports a 22.97-second video, 32 requested frames, and these timings:
+### Model Configuration
 
-| Metric | Captured value |
-|---|---:|
-| Preprocessing | 11,706 ms |
-| Model forward pass | 6,551 ms |
-| Total inference | 18,257 ms |
-| Device | CPU |
+The trained model configuration files are available in:
 
-These values describe the screenshot's single example run and will vary with video content and hardware.
+- `backend/models/swin_config.json`
+- `backend/models/mtcnn_config.json`
 
-## Pipeline
+The inference pipeline uses the shipped model checkpoint and configuration files.
 
-1. Upload one MP4, AVI, MOV, or MKV video (maximum 100 MB and 5 minutes).
-2. The backend analyzes up to the first 60 seconds. Videos shorter than a minute are analyzed in full.
-3. It samples frames from that portion and detects faces using MTCNN.
-4. Face crops are resized and normalized for the trained Swin3D-T model. Missing detections use the nearest detected face crop for model input when one is available; diagnostics preserve the failed detection status.
-5. The model returns Real/Fake probabilities, confidence, timings, and frame metadata.
+## Video Processing Pipeline
 
-The trained model settings are in `backend/models/swin_config.json` and `backend/models/mtcnn_config.json`. The inference implementation preserves the shipped checkpoint and configuration.
+The system processes uploaded videos through the following steps:
 
-## Run locally
+**1. Video Validation**
+- Supports MP4, AVI, MOV, and MKV formats.
+- Maximum file size: 100 MB.
+- Maximum uploaded video duration: 5 minutes.
 
-### Backend
+**2. Frame Extraction**
+- Analyzes up to the first 60 seconds of the uploaded video.
+- Shorter videos are analyzed in full.
+- Supports frame sampling between 8 and 64 frames.
+- Default frame count: 32.
 
-Use Python 3.10 or newer. From the repository root:
+**3. Face Detection and Preprocessing**
+- Detects faces using MTCNN.
+- Extracts facial regions from video frames.
+- Resizes and normalizes face crops for model input.
+- Uses the nearest successfully detected face crop as a fallback when a frame has no detected face, if an earlier or later detection is available.
+- Preserves the original face detection status in frame diagnostics.
+
+**4. Model Inference**
+- Processes the preprocessed frames using the fine-tuned Swin3D-T model.
+- Generates Real and Fake class probabilities.
+- Calculates prediction confidence and inference timing information.
+
+**5. Result Generation**
+- Returns the predicted class (Real or Fake).
+- Provides prediction probabilities and confidence.
+- Reports preprocessing and model inference timings.
+- Provides frame-level processing diagnostics.
+
+## Installation and Setup
+
+### Prerequisites
+
+- Python 3.10 or newer
+- Node.js and npm
+- Git
+- PyTorch-compatible CPU or CUDA environment
+
+### 1. Clone the Repository
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd <YOUR_REPOSITORY_NAME>
+```
+
+### 2. Backend Setup
+
+From the repository root, create and activate a virtual environment.
+
+**Windows (PowerShell):**
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+```
+
+Install the required dependencies:
+
+```bash
 pip install -r backend/requirements.txt
+```
+
+Start the FastAPI server:
+
+```bash
 uvicorn main:app --app-dir backend --reload --host 0.0.0.0 --port 8000
 ```
 
-The backend loads the checkpoint and pretrained weights from `backend/models` and its cache. Open `http://localhost:8000/` to check service health and `http://localhost:8000/docs` to view the API.
+Backend URLs:
 
-### Frontend
+- API Health Check: http://localhost:8000/
+- API Documentation: http://localhost:8000/docs
 
-In a second terminal:
+### 3. Frontend Setup
 
-```powershell
+Open a second terminal and navigate to the frontend directory:
+
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal (usually `http://localhost:5173`). The dashboard uses `http://localhost:8000` as its default API endpoint.
+Open the Vite development URL displayed in your terminal, usually:
 
-## Limits and notes
+http://localhost:5173
 
-- One video per request; maximum file size is 100 MB.
-- Uploaded video duration is limited to 5 minutes; analysis uses up to the first 60 seconds.
-- Frame sampling accepts 8–64 frames, with 32 as the default and trained nominal frame count.
-- The model's confidence is a prediction score, not a guarantee. Performance depends on the video and the model's training coverage.
+The frontend uses `http://localhost:8000` as its default backend API endpoint.
+
+## Project Structure
+
+```text
+Deepfake-Video-Detection/
+│
+├── backend/
+│   ├── main.py
+│   ├── requirements.txt
+│   └── models/
+│       ├── swin_config.json
+│       └── mtcnn_config.json
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+│
+└── README.md
+```
+
+*Note: The structure above shows the main project components. Additional files and directories may exist in the repository.*
+
+## Limitations and Considerations
+
+- The system processes one video per request.
+- Maximum upload size is 100 MB.
+- Maximum uploaded video duration is 5 minutes.
+- Only the first 60 seconds of a video are analyzed.
+- Frame sampling supports 8–64 frames, with 32 as the default and trained nominal frame count.
+- The system relies on visual facial information and does not currently incorporate audio-based deepfake detection.
+- Prediction confidence represents the model's output score and does not guarantee that a video is authentic or manipulated.
+- Detection performance depends on video quality, facial visibility, manipulation techniques, and the model's training data.
 - CPU and CUDA inference are selected automatically based on PyTorch availability.
+
+## Future Improvements
+
+Potential future enhancements include:
+
+- **Dataset Expansion:** Incorporating more diverse deepfake datasets, manipulation techniques, video qualities, and real-world samples to improve generalization.
+- **Multimodal Deepfake Detection:** Integrating audio analysis with visual features to identify inconsistencies between speech and facial movements.
+- **Explainable AI (XAI):** Introducing visual explanations such as attention maps or Grad-CAM-based visualizations to highlight suspicious facial regions and improve prediction interpretability.
+
+## Project Objective
+
+The primary objective of this project is to develop an automated video-based deepfake detection system that leverages spatiotemporal deep learning techniques to distinguish authentic videos from manipulated content.
+
+The system combines video preprocessing, facial feature extraction, transformer-based deep learning, and a web-based interface to make deepfake detection more accessible and practical.
